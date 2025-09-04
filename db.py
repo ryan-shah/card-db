@@ -1,33 +1,26 @@
 import sqlite3
 
+deck_name = "teval.txt"
+
+basics = ["Forest", "Island", "Mountain", "Plains", "Swamp"]
 cards = []
 deck = []
 
 # connect to sqlite databse
-conn = sqlite3.connect('2024_Dec_01_13-12_backup.dlens')
+conn = sqlite3.connect('2025_Jun_15_22-50_backup.dlens')
 
 # create a cursor object
 cursor = conn.cursor()
 
 # execute a query
 q = """
-SELECT lst.name from (
-	select names.name, sum(quantity) as quant
-	from (cards INNER join (
-		select data_cards._id, data_names.name
-		from data_cards inner join data_names on data_cards.name = data_names._id
-	 ) as names on cards.card=names._id) inner join lists on cards.list = lists._id
-	where category = 1
-	group by names.name
-) as lst left outer join (select names.name, sum(quantity) as quant
-	from (cards INNER join (
-		select data_cards._id, data_names.name
-		from data_cards inner join data_names on data_cards.name = data_names._id
-	 ) as names on cards.card=names._id) inner join lists on cards.list = lists._id
-	where category = 2
-	group by names.name
-) as dck on lst.name=dck.name
-where dck.quant IS NULL OR lst.quant > dck.quant
+select names.name, sum(quantity) as quant
+from (cards INNER join (
+	select data_cards._id, data_names.name
+	from data_cards inner join data_names on data_cards.name = data_names._id
+	) as names on cards.card=names._id) inner join lists on cards.list = lists._id
+where category = 1
+group by names.name
 """
 
 cursor.execute(q)
@@ -42,13 +35,14 @@ for card in result:
 # close the connection
 conn.close()
 
-with open('decklist.txt', 'r') as f:
+with open(deck_name, 'r') as f:
     lines = f.readlines()
     for line in lines:
-        deck.append(line.strip())
+        if not line.strip() in basics:
+            deck.append(line.strip())
 
-owned = open('owned.txt', 'w')
-not_owned = open('not_owned.txt', 'w')
+owned = open('owned-'+deck_name, 'w')
+not_owned = open('not_owned-'+deck_name, 'w')
 
 for card in deck:
     if card in cards:
